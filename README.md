@@ -2,7 +2,7 @@
 
 A daily browser game of absurd estimates. How tall is the Eiffel Tower in silverback gorillas? How many ice cubes fit in a pickup truck? You get 60 seconds, a tape measure and your gut.
 
-**Play it:** https://luka751.github.io/gorilla-units/
+**Play it:** https://playstopover.me/gorilla-units/
 
 It's one HTML file with no build step, no server and no account.
 
