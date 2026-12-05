@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gorilla Units</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a daily party game, loud and a bit silly
+   IDEA a yellow builder's tape measure, marked in powers of ten
+   PICTURE the tape itself: you drag your guess along it, the answer lands on it
+   COLOUR tape yellow ground band, near-black ink, signal red for the answer
+   TYPE Archivo Black for numbers and titles + Archivo for text
+   LAYOUT yellow band with title and stats, one game card under it; phone: same stack */
+:root{color-scheme:light dark;--bg:light-dark(#fbf8ef,#14130f);--card:light-dark(#ffffff,#211f19);--ink:light-dark(#161616,#f3efe2);--soft:light-dark(#5d5a52,#b4ae9c);--line:light-dark(#e4dfd0,#38342a);--tape:#ffd400;--tapeink:#161616;--red:#e5372a;--good:light-dark(#1f8a4c,#4cc47f);--mid:light-dark(#c28a00,#f2b937)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;letter-spacing:-.02em;line-height:1.05}
+.top{background:var(--tape);color:var(--tapeink);padding:18px max(5vw,16px) 22px;background-image:repeating-linear-gradient(90deg,transparent 0 23px,rgba(0,0,0,.18) 23px 25px);background-size:100% 10px;background-repeat:repeat-x;background-position:bottom}
+.topin{max-width:720px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 20px}
+h1{font-size:clamp(34px,7vw,52px);margin:0}
+.stats{display:flex;gap:18px;font-weight:700;white-space:nowrap}
+.stats b{font-family:"Archivo Black";font-weight:400;font-size:22px;display:block;line-height:1}
+.wrap{max-width:720px;margin:0 auto;padding:22px max(4vw,16px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,30px)}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.qn{font-weight:700;color:var(--soft)}
+.timer{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 18px}
+.timer i{display:block;height:100%;background:var(--ink);width:100%;transform-origin:left}
+.timer.low i{background:var(--red)}
+.emo{font-size:clamp(44px,10vw,64px);line-height:1;margin:4px 0 12px}
+h2{font-size:clamp(24px,4.6vw,34px);margin:0 0 10px;text-wrap:balance}
+.rules{color:var(--soft);margin:0 0 18px;font-size:15px}
+.val{font-family:"Archivo Black";font-size:clamp(34px,8vw,52px);line-height:1;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unit{color:var(--soft);font-weight:700}
+.tape{position:relative;height:96px;margin:14px 0 6px;user-select:none}
+.tape svg{position:absolute;inset:0;width:100%;height:100%}
+.tape input{position:absolute;left:0;right:0;top:6px;width:100%;height:56px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:grab;touch-action:none}
+.tape input:focus-visible{outline:3px solid var(--red);outline-offset:4px;border-radius:8px}
+.tape input::-webkit-slider-runnable-track{height:56px;background:transparent}
+.tape input::-moz-range-track{height:56px;background:transparent}
+.tape input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:56px;border-radius:5px;background:var(--ink);border:3px solid var(--card);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.tape input::-moz-range-thumb{width:16px;height:50px;border-radius:5px;background:var(--ink);border:3px solid var(--card)}
+.entry{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.entry input{flex:1 1 180px;font:600 18px Archivo,sans-serif;padding:11px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);min-height:48px}
+.entry input:focus{outline:none;border-color:var(--ink)}
+.err{color:var(--red);font-size:14px;min-height:20px;margin-top:6px}
+button{font:16px "Archivo Black",sans-serif;min-height:48px;padding:0 22px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);cursor:pointer}
+button:hover{filter:brightness(1.15)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 14px}
+.res div{background:var(--bg);border-radius:12px;padding:12px 14px}
+.res small{display:block;color:var(--soft);font-weight:700;font-size:13px}
+.res .big{font-size:clamp(22px,5vw,32px);white-space:nowrap}
+.ans .big{color:var(--red)}
+.pts{font-family:"Archivo Black";font-size:clamp(40px,9vw,60px);line-height:1}
+.verdict{font-weight:700;margin:4px 0 12px}
+.work{border-top:1px solid var(--line);padding-top:12px;margin-top:6px;font-size:15px}
+.work ul{margin:4px 0 8px;padding-left:18px}
+.work .sum{font-weight:700;font-size:16px}
+.list{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+.list td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.list td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.share{white-space:pre;font:15px/1.6 Archivo,sans-serif;background:var(--bg);border-radius:12px;padding:12px 14px;margin:12px 0;overflow-x:auto}
+.how{margin:0 0 18px;padding-left:20px}
+.how li{margin:4px 0}
+.note{color:var(--soft);font-size:13px;margin-top:16px}
+.lnk{display:inline-flex;align-items:center;min-height:48px;padding:0 6px;color:var(--ink);font-weight:700;text-underline-offset:4px}
+.tape.fresh input::-webkit-slider-thumb{opacity:0}
+.tape.fresh input::-moz-range-thumb{opacity:0}
+.g{color:var(--good)}.m{color:var(--mid)}.r{color:var(--red)}
+@media(prefers-reduced-motion:reduce){.timer i{transition:none!important}}
+@media(max-width:600px){.res{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.list{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="topin">
+  <h1>Gorilla Units</h1>
+  <div class="stats"><span>Game<b id="gno">#1</b></span><span>Streak<b id="streak">0</b></span><span>Best<b id="best">–</b></span></div>
+</div></header>
+<main class="wrap"><section class="card" id="app" aria-live="polite">Loading today's questions…</section>
+<p class="note">Prototype: 30 questions, 5 a day, so they repeat after 6 days. Scores and streak are saved in this browser only. <a href="#all" style="color:inherit">Play all 30</a></p></main>
+<script>
+{
+const Q=[
+{t:"Eiffel Tower in gorillas",e:"🗼🦍",q:"How tall is the Eiffel Tower in silverback gorillas stacked on each other's heads?",rule:"Gorillas standing upright, feet on head, up to the very tip of the tower.",u:"gorillas",facts:["Eiffel Tower to the tip of its antenna: 330 m","A silverback standing upright: about 1.7 m"],w:"330 m ÷ 1.7 m",a:()=>330/1.7},
+{t:"Ice cubes in a pickup",e:"🧊🛻",q:"How many ice cubes fit in the bed of a pickup truck?",rule:"A Ford F-150 with the 6.5 ft bed, filled level to the top. Cubes 1 inch on each side, packed perfectly with no gaps.",u:"ice cubes",facts:["F-150 6.5 ft bed: 62.3 cubic feet (Ford spec)","One cubic foot holds 12 × 12 × 12 = 1,728 one-inch cubes"],w:"62.3 × 1,728",a:()=>62.3*1728},
+{t:"Canada's visitors at Raptors games",e:"🍁🏀",q:"Every overseas and US visitor who stayed overnight in Canada in 2024 gets one seat at a sold-out Toronto Raptors home game. How many games?",rule:"One seat per visit, every game sold out.",u:"games",facts:["Overnight visitors to Canada in 2024: 19.9 million (Statistics Canada)","Scotiabank Arena seats about 19,800 for basketball"],w:"19,900,000 ÷ 19,800",a:()=>19.9e6/19800},
+{t:"Everest in double-deckers",e:"🏔️🚌",q:"How many London double-decker buses stacked on top of each other reach the summit of Mount Everest?",rule:"Measured from sea level.",u:"buses",facts:["Mount Everest: 8,849 m above sea level","A London double-decker: about 4.4 m tall"],w:"8,849 m ÷ 4.4 m",a:()=>8849/4.4},
+{t:"Walking to the Moon",e:"🚶🌕",q:"If you could walk to the Moon nonstop, never sleeping, how many hours would it take?",rule:"Normal walking pace, average distance to the Moon.",u:"hours",facts:["Average distance to the Moon: 384,400 km","Walking pace: 5 km per hour"],w:"384,400 km ÷ 5 km/h",a:()=>384400/5},
+{t:"Blue whale in cats",e:"🐋🐈",q:"How many house cats weigh the same as one big blue whale?",rule:"A large adult blue whale, an ordinary house cat.",u:"cats",facts:["Large adult blue whale: about 150 tonnes (150,000 kg)","House cat: about 4.5 kg"],w:"150,000 kg ÷ 4.5 kg",a:()=>150000/4.5},
+{t:"Great Wall in jumbo jets",e:"🧱✈️",q:"How many Boeing 747s parked nose to tail would stretch the full length of the Great Wall of China?",rule:"Every branch and section of the wall, as officially measured.",u:"jumbo jets",facts:["Great Wall, all sections: 21,196 km (China's 2012 survey)","Boeing 747-400 length: 70.6 m"],w:"21,196,000 m ÷ 70.6 m",a:()=>21196000/70.6},
+{t:"Olympic pool in soda cans",e:"🏊🥤",q:"How many cans of soda would it take to fill an Olympic swimming pool?",rule:"Standard 330 ml cans. The pool is 2 m deep everywhere.",u:"cans",facts:["Olympic pool: 50 × 25 × 2 m = 2,500 m³ = 2,500,000 litres","One can: 0.33 litres"],w:"2,500,000 L ÷ 0.33 L",a:()=>2500000/0.33},
+{t:"Burj Khalifa in giraffes",e:"🏙️🦒",q:"How many giraffes stacked head to hoof would reach the top of the Burj Khalifa?",rule:"Tall adult male giraffes, to the tip of the spire.",u:"giraffes",facts:["Burj Khalifa: 828 m","Tall male giraffe: about 5.5 m"],w:"828 m ÷ 5.5 m",a:()=>828/5.5},
+{t:"Heartbeats in a day",e:"❤️⏳",q:"How many times does your heart beat in one day?",rule:"A resting pace all day: no exercise, no panic.",u:"beats",facts:["Resting heart rate: about 70 beats a minute","A day has 24 × 60 = 1,440 minutes"],w:"70 × 1,440",a:()=>70*1440},
+{t:"Basketballs across a soccer pitch",e:"🏀⚽",q:"How many basketballs lined up touching would stretch from one goal line of a soccer pitch to the other?",rule:"A full-size pitch, regulation men's basketballs.",u:"basketballs",facts:["Standard pitch length: 105 m","Size 7 basketball: about 24 cm across"],w:"105 m ÷ 0.24 m",a:()=>105/0.24},
+{t:"Statue of Liberty in Shaqs",e:"🗽🏀",q:"How many Shaquille O'Neals standing on each other's heads reach the Statue of Liberty's torch?",rule:"From the ground, pedestal included.",u:"Shaqs",facts:["Ground to torch: 93 m","Shaquille O'Neal: 2.16 m"],w:"93 m ÷ 2.16 m",a:()=>93/2.16},
+{t:"Iceland in Wembleys",e:"🇮🇸🏟️",q:"How many sold-out Wembley Stadiums would it take to seat the entire population of Iceland?",rule:"Everyone who lives in Iceland, one seat each.",u:"stadiums",facts:["Iceland's population, 1 Jan 2025: 389,444 (Statistics Iceland)","Wembley holds 90,000"],w:"389,444 ÷ 90,000",a:()=>389444/90000},
+{t:"A crowd on a soccer pitch",e:"⚽🧍",q:"How many people could squeeze onto a soccer pitch standing shoulder to shoulder?",rule:"Packed as tight as the front row of a concert, covering the whole pitch.",u:"people",facts:["A full-size pitch: 105 × 68 m = 7,140 m²","A tightly packed crowd: about 4 people per m²"],w:"7,140 m² × 4",a:()=>105*68*4},
+{t:"Titanic in bananas",e:"🚢🍌",q:"How many bananas laid end to end match the length of the Titanic?",rule:"Ordinary supermarket bananas.",u:"bananas",facts:["Titanic: 269 m long","Banana: about 18 cm"],w:"269 m ÷ 0.18 m",a:()=>269/0.18},
+{t:"Phones up to a basketball hoop",e:"📱🏀",q:"How many smartphones stacked flat on top of each other would reach a basketball hoop?",rule:"Ordinary phones without cases, up to the rim of a regulation hoop.",u:"phones",facts:["A regulation rim: 3.05 m (10 feet) off the floor","A smartphone: about 8 mm thick"],w:"3,050 mm ÷ 8 mm",a:()=>3050/8},
+{t:"LEGO to Big Ben",e:"🧱🕰️",q:"How many standard LEGO bricks stacked in one column reach the top of Big Ben's tower?",rule:"Classic 2×4 bricks clicked on top of each other.",u:"bricks",facts:["Elizabeth Tower (Big Ben): 96 m","Each stacked brick adds 9.6 mm"],w:"96,000 mm ÷ 9.6 mm",a:()=>96000/9.6},
+{t:"Steps across Manhattan",e:"👟🗽",q:"How many steps does it take to walk the full length of Manhattan?",rule:"From the southern tip to the northern tip, at a normal stride.",u:"steps",facts:["Manhattan: about 21.6 km long","An adult step: about 0.76 m"],w:"21,600 m ÷ 0.76 m",a:()=>21600/0.76},
+{t:"Driving around the equator",e:"🚗🌍",q:"How many hours would it take to drive all the way around the Earth's equator?",rule:"Nonstop at 100 km/h, pretending there's a road the whole way round, oceans included.",u:"hours",facts:["The equator: about 40,075 km around","Driving speed: 100 km per hour"],w:"40,075 km ÷ 100 km/h",a:()=>40075/100},
+{t:"Sahara in Belgiums",e:"🏜️🇧🇪",q:"How many Belgiums would fit inside the Sahara Desert?",rule:"By land area.",u:"Belgiums",facts:["Sahara: about 9.2 million km²","Belgium: 30,689 km²"],w:"9,200,000 ÷ 30,689",a:()=>9.2e6/30689},
+{t:"One head of hair, end to end",e:"💇📏",q:"If you laid every hair on one person's head end to end, how many kilometres long would the line be?",rule:"An average head of hair, every hair 15 cm long.",u:"km",facts:["An average head has about 100,000 hairs","100,000 × 15 cm = 1,500,000 cm"],w:"1,500,000 cm ÷ 100,000 cm per km",a:()=>100000*15/100000},
+{t:"AA batteries to the space station",e:"🔋🛰️",q:"How many AA batteries stacked end to end would reach the International Space Station?",rule:"Straight up, to its usual orbit height.",u:"batteries",facts:["The ISS orbits about 400 km up","An AA battery is 50.5 mm long"],w:"400,000,000 mm ÷ 50.5 mm",a:()=>400000000/50.5},
+{t:"Bathtubs for one pair of jeans",e:"👖🛁",q:"Making one pair of jeans uses the same water as how many full bathtubs?",rule:"Everything from growing the cotton to the finished jeans.",u:"bathtubs",facts:["One pair of jeans: about 7,500 litres (UN Environment Programme)","A full bathtub: about 150 litres"],w:"7,500 L ÷ 150 L",a:()=>7500/150},
+{t:"Empire State in school buses",e:"🏢🚌",q:"How many yellow school buses stacked on their ends would reach the roof of the Empire State Building?",rule:"Full-size school buses standing up, to the roof (not the antenna).",u:"school buses",facts:["Empire State Building to the roof: 381 m","A full-size school bus: about 12 m long"],w:"381 m ÷ 12 m",a:()=>381/12},
+{t:"Golf balls on the Golden Gate",e:"⛳🌉",q:"How many golf balls lined up touching would cover the full length of the Golden Gate Bridge?",rule:"The bridge's total length including the approaches.",u:"golf balls",facts:["Golden Gate Bridge total length: 2,737 m","Golf ball: 42.7 mm across"],w:"2,737,000 mm ÷ 42.7 mm",a:()=>2737000/42.7},
+{t:"A person in pennies",e:"🪙🧍",q:"How many US pennies stacked up are as tall as an average man?",rule:"One straight stack, no wobbling.",u:"pennies",facts:["Average man: about 1.75 m","A penny is 1.52 mm thick"],w:"1,750 mm ÷ 1.52 mm",a:()=>1750/1.52},
+{t:"Coffee from a bathtub",e:"☕🛁",q:"How many mugs of coffee could you make from one full bathtub of water?",rule:"Ordinary mugs, filled to drinking level.",u:"mugs",facts:["A full bathtub: about 150 litres","A mug of coffee: about 0.25 litres"],w:"150 L ÷ 0.25 L",a:()=>150/0.25},
+{t:"Eiffel Tower in elephants",e:"🗼🐘",q:"How many African elephants weigh the same as the iron in the Eiffel Tower?",rule:"Just the metal structure, big adult bull elephants.",u:"elephants",facts:["Iron in the tower: about 7,300 tonnes","Adult bull African elephant: about 6 tonnes"],w:"7,300 t ÷ 6 t",a:()=>7300/6},
+{t:"Hot dogs across the Channel",e:"🌭🇬🇧",q:"How many hot dogs laid end to end would bridge the English Channel at its narrowest point?",rule:"Dover to Calais, standard 6-inch hot dogs.",u:"hot dogs",facts:["Dover to Calais: about 33.3 km","A hot dog: about 15 cm"],w:"33,300 m ÷ 0.15 m",a:()=>33300/0.15},
+{t:"Central Park in football fields",e:"🌳🏈",q:"How many American football fields would fit inside New York's Central Park?",rule:"Full fields including both end zones, by area.",u:"fields",facts:["Central Park: 341 hectares = 3,410,000 m²","A field with end zones: 120 × 53.3 yards ≈ 5,351 m²"],w:"3,410,000 m² ÷ 5,351 m²",a:()=>3410000/5351}
+];
+const LAUNCH=[2026,11,5],PER=5,SECS=60,MIN=-1,MAX=10;
+const $=s=>document.querySelector(s);
+const app=$("#app");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dayNo=()=>{const n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),b=new Date(...LAUNCH);return Math.max(0,Math.round((a-b)/864e5))};
+const order=(()=>{let s=20261205;const r=()=>(s=s*16807%2147483647)/2147483647;const o=Q.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o})();
+const todays=d=>Array.from({length:PER},(_,k)=>order[(d*PER+k)%Q.length]);
+const sig=(n,p)=>Number(n.toPrecision(p));
+function fmt(n){if(n==null||!isFinite(n))return"–";const a=Math.abs(n);
+  if(a>=1e9)return sig(n/1e9,3).toLocaleString("en-US")+" billion";
+  if(a>=1e6)return sig(n/1e6,3).toLocaleString("en-US")+" million";
+  if(a>=100)return Math.round(n).toLocaleString("en-US");
+  if(a>=10)return(Math.round(n*10)/10).toLocaleString("en-US");
+  return sig(n,2).toLocaleString("en-US",{maximumFractionDigits:3})}
+function parse(s){s=String(s).trim().toLowerCase().replace(/,/g,"").replace(/\s+/g," ");if(!s)return null;
+  const m=s.match(/^(\d*\.?\d+)(e\d+)?\s*(k|thousand|m|mil|million|b|bn|billion|t|trillion)?$/);if(!m)return NaN;
+  let v=parseFloat(m[1]+(m[2]||""));const mul={k:1e3,thousand:1e3,m:1e6,mil:1e6,million:1e6,b:1e9,bn:1e9,billion:1e9,t:1e12,trillion:1e12};
+  if(m[3])v*=mul[m[3]];return v>0?v:NaN}
+const score=(g,a)=>g?Math.round(1000*Math.max(0,1-Math.abs(Math.log10(g/a))/2)):0;
+const ratio=(g,a)=>g?Math.max(g/a,a/g):Infinity;
+const sq=(g,a)=>{const r=ratio(g,a);return r<=2?"🟩":r<=10?"🟨":"🟥"};
+const cls=(g,a)=>{const r=ratio(g,a);return r<=2?"g":r<=10?"m":"r"};
+function verdict(g,a){if(!g)return"Time ran out before you locked in a guess.";const r=ratio(g,a);
+  if(r<1.03)return"Spot on.";const x=r<10?r.toFixed(1):fmt(r);return x+"× too "+(g>a?"high":"low")+"."}
+const mem={};
+const store={get(k){try{const v=localStorage.getItem(k);if(v!=null)return JSON.parse(v)}catch(e){}return k in mem?JSON.parse(mem[k]):null},set(k,v){mem[k]=JSON.stringify(v);try{localStorage.setItem(k,mem[k])}catch(e){}}};
+let S,timer=null,cur=null,touched=false;
+const N=()=>S.ids.length,practice=()=>S.mode==="all";
+function save(){store.set(practice()?"gu-all":"gu-day-"+S.day,S)}
+function meta(){return store.get("gu-meta")||{last:-9,streak:0,best:null}}
+function header(){const m=meta();$("#gno").textContent=practice()?"All 30":"#"+(S.day+1);
+  $("#streak").textContent=(m.last>=S.day-1)?m.streak:0;$("#best").textContent=m.best==null?"–":m.best.toLocaleString("en-US")}
+function tapeSVG(svg,marks){
+  const W=svg.clientWidth,H=svg.clientHeight,pad=11,x=v=>pad+(v-MIN)/(MAX-MIN)*(W-2*pad);
+  const lab=["0.1","1","10","100","1k","10k","100k","1M","10M","100M","1B","10B"],narrow=W<520;
+  let o=`<rect x="0" y="6" width="${W}" height="56" rx="6" fill="#ffd400"/>`;
+  if(marks){const lo=x(Math.max(MIN,marks.a-Math.log10(2))),hi=x(Math.min(MAX,marks.a+Math.log10(2)));
+    o+=`<rect x="${lo}" y="6" width="${Math.max(2,hi-lo)}" height="56" fill="#1f8a4c" opacity=".35"/>`}
+  for(let d=MIN;d<=MAX;d++){const X=x(d);o+=`<line x1="${X}" x2="${X}" y1="6" y2="40" stroke="#161616" stroke-width="2"/>`;
+    if(!narrow||(d-MIN)%2===0)o+=`<text x="${X}" y="56" text-anchor="middle" font-family="Archivo" font-weight="700" font-size="13" fill="#161616">${lab[d-MIN]}</text>`;
+    if(d<MAX)for(let k=2;k<10;k++){const Y=x(d+Math.log10(k));o+=`<line x1="${Y}" x2="${Y}" y1="6" y2="${k===5?26:18}" stroke="#161616" stroke-width="1"/>`}}
+  if(marks){const ax=x(marks.a);let gx=null;
+    if(marks.g!=null){gx=x(Math.min(MAX,Math.max(MIN,marks.g)));o+=`<line x1="${gx}" x2="${gx}" y1="6" y2="62" stroke="#161616" stroke-width="4" stroke-dasharray="6 3"/>`;
+      if(Math.abs(gx-ax)>70)o+=`<text x="${Math.min(W-4,Math.max(4,gx))}" y="88" text-anchor="${gx>W-40?"end":gx<40?"start":"middle"}" font-family="Archivo" font-weight="700" font-size="14" fill="currentColor">you</text>`}
+    o+=`<g class="al"><line x1="${ax}" x2="${ax}" y1="0" y2="68" stroke="#e5372a" stroke-width="4"/><text x="${Math.min(W-4,Math.max(4,ax))}" y="88" text-anchor="${ax>W-60?"end":ax<60?"start":"middle"}" font-family="Archivo" font-weight="700" font-size="14" fill="#e5372a">answer</text></g>`;
+    svg.dataset.dx=gx==null?0:gx-ax}
+  svg.innerHTML=o}
+let ro=null;
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function mountTape(marks,anim){const svg=app.querySelector(".tape svg");if(ro)ro.disconnect();let first=true;
+  const draw=()=>{tapeSVG(svg,marks);const g=svg.querySelector(".al");
+    if(first&&anim&&!calm&&g&&+svg.dataset.dx){g.style.transform=`translateX(${svg.dataset.dx}px)`;g.getBoundingClientRect();g.style.transition="transform .9s cubic-bezier(.2,.8,.2,1)";requestAnimationFrame(()=>{g.style.transform="none"})}first=false};
+  ro=new ResizeObserver(draw);ro.observe(svg);draw()}
+function stopTimer(){if(timer){clearInterval(timer);timer=null}}
+function intro(){app.innerHTML=`<h2>${practice()?"All 30 questions, one after another.":"Five absurd questions. Your best guess."}</h2>
+  <ol class="how"><li>You get ${SECS} seconds for each question. Rough mental maths helps.</li><li>Drag the tape or type a number, like 180k or 2.5 million.</li><li>The closer you get, the more points: spot on scores 1,000, 2× off still scores 850, 10× off scores 500.</li></ol>
+  <p class="rules">After each guess you see the real answer and the maths behind it.</p>
+  ${practice()?`<p class="rules">Practice mode: this doesn't count towards your streak or best score, and you can play it as often as you like.</p>`:""}
+  <div class="entry"><button id="go">${practice()?"Start all 30":"Start game #"+(S.day+1)}</button>${practice()?`<a class="lnk" href="#">Back to today's game</a>`:`<a class="lnk" href="#all">Practice: play all 30</a>`}</div>`;$("#go").onclick=()=>{S.phase="q";save();ask()}}
+function ask(){const q=Q[S.ids[S.i]];touched=false;cur=null;
+  app.innerHTML=`<div class="row"><span class="qn">Question ${S.i+1} of ${N()}</span><span class="qn" id="secs">${SECS}s</span></div>
+  <div class="timer" id="tb"><i id="ti"></i></div>
+  <div class="emo" aria-hidden="true">${q.e}</div><h2>${esc(q.q)}</h2><p class="rules">${esc(q.rule)}</p>
+  <div class="val" id="val">Drag or type</div><div class="unit">${esc(q.u)}</div>
+  <div class="tape fresh"><svg aria-hidden="true"></svg><input type="range" id="sl" min="${MIN}" max="${MAX}" step="0.001" value="2" aria-label="Your guess on a scale from 0.1 to 10 billion"></div>
+  <div class="entry"><input id="tx" inputmode="decimal" autocomplete="off" placeholder="Type a number, e.g. 2.5 million" aria-label="Type your guess"><button id="lock">Lock in</button></div>
+  <div class="err" id="err"></div>`;
+  mountTape(null);const sl=$("#sl"),tx=$("#tx"),val=$("#val");
+  const set=(v,from)=>{cur=v;touched=true;app.querySelector(".tape").classList.remove("fresh");val.textContent=fmt(v);if(from!=="sl")sl.value=Math.min(MAX,Math.max(MIN,Math.log10(v)));if(from!=="tx")tx.value=fmt(v);$("#err").textContent=""};
+  sl.oninput=()=>set(sig(10**+sl.value,3),"sl");
+  tx.oninput=()=>{const v=parse(tx.value);if(v>0)set(v,"tx")};
+  const lock=()=>{if(tx.value.trim()){const v=parse(tx.value);if(!(v>0)){$("#err").textContent="That doesn't read as a number. Try 2500, 180k or 2.5 million.";return}cur=v}
+    if(!touched&&!tx.value.trim()){$("#err").textContent="Drag the tape or type a number first.";return}answer(cur)};
+  $("#lock").onclick=lock;tx.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();lock()}};
+  if(!(S.dl&&S.dlI===S.i)){S.dl=Date.now()+SECS*1000;S.dlI=S.i;save()}
+  const end=S.dl;stopTimer();
+  const tick=()=>{const left=Math.max(0,end-Date.now());$("#ti").style.width=(left/(SECS*10))+"%";$("#secs").textContent=Math.ceil(left/1000)+"s";
+    $("#tb").classList.toggle("low",left<8000);if(left<=0)answer(touched?cur:null)};
+  tick();timer=setInterval(tick,100)}
+function answer(g){stopTimer();const q=Q[S.ids[S.i]],a=q.a();S.guesses[S.i]=g;S.phase="reveal";save();reveal(true)}
+function reveal(anim){const q=Q[S.ids[S.i]],a=q.a(),g=S.guesses[S.i],p=score(g,a),last=S.i===N()-1;
+  app.innerHTML=`<div class="row"><span class="qn">Question ${S.i+1} of ${N()}</span><span class="qn">${esc(q.t)}</span></div>
+  <h2 style="margin-top:10px">${esc(q.q)}</h2>
+  <div class="tape"><svg aria-hidden="true"></svg></div>
+  <div class="res"><div class="ans"><small>Answer</small><span class="big">${fmt(a)}</span> <span class="unit">${esc(q.u)}</span></div><div><small>Your guess</small><span class="big">${fmt(g)}</span></div></div>
+  <div class="row"><div><div class="pts ${cls(g,a)}">+${p.toLocaleString("en-US")}</div><div class="verdict">${esc(verdict(g,a))}</div></div><button id="nx">${last?"See your score":"Next question"}</button></div>
+  <div class="work"><strong>The maths</strong><ul>${q.facts.map(f=>`<li>${esc(f)}</li>`).join("")}</ul><div class="sum">${esc(q.w)} = ${fmt(a)} ${esc(q.u)}</div></div>`;
+  mountTape({a:Math.log10(a),g:g?Math.log10(g):null},anim);
+  $("#nx").onclick=()=>{if(last){finish()}else{S.i++;S.phase="q";save();ask()}};setTimeout(()=>$("#nx")?.focus(),400)}
+function total(){return S.ids.reduce((t,id,i)=>t+score(S.guesses[i],Q[id].a()),0)}
+const maxPts=()=>(N()*1000).toLocaleString("en-US");
+function shareText(){return`Gorilla Units #${S.day+1}  ${total().toLocaleString("en-US")} / ${maxPts()}\n${S.ids.map((id,i)=>sq(S.guesses[i],Q[id].a())).join("")}`}
+function finish(){S.phase="done";save();const m=meta(),t=total();
+  if(!practice()&&m.last!==S.day){m.streak=m.last===S.day-1?m.streak+1:1;m.last=S.day;m.best=Math.max(m.best||0,t);store.set("gu-meta",m)}header();done()}
+function done(){const t=total();
+  const avg=Math.round(t/N());
+  app.innerHTML=`<div class="row"><span class="qn">${practice()?"Practice finished":"Game #"+(S.day+1)+" finished"}</span><span class="qn" id="cd"></span></div>
+  <div class="pts" style="margin:10px 0 4px">${t.toLocaleString("en-US")} <span class="unit" style="font-size:20px">/ ${maxPts()}</span></div>
+  ${practice()?`<p class="rules">Average ${avg} points a question. ${S.ids.filter((id,i)=>ratio(S.guesses[i],Q[id].a())<=2).length} of ${N()} were within 2× of the answer.</p><div class="entry"><button id="again">Play all 30 again</button><a class="lnk" href="#">Back to today's game</a></div>`:""}
+  <table class="list">${S.ids.map((id,i)=>{const q=Q[id],a=q.a(),g=S.guesses[i];return`<tr><td>${esc(q.t)}</td><td class="n">${fmt(g)}<br><span class="unit">answer ${fmt(a)}</span></td><td class="n ${cls(g,a)}"><strong>${score(g,a)}</strong></td></tr>`}).join("")}</table>
+  ${practice()?`<div class="entry"><button class="ghost" id="rv">Review answers</button></div>`:`<div class="share" id="sh"></div><div class="entry"><button id="cp">Copy result</button><button class="ghost" id="rv">Review answers</button><a class="lnk" href="#all">Practice: play all 30</a></div><div class="err" id="cpm" style="color:var(--soft)"></div>`}`;
+  $("#rv").onclick=()=>{S.i=0;review()};
+  if(practice()){$("#again").onclick=()=>{S=fresh("all");save();header();intro()};return}
+  $("#sh").textContent=shareText();
+  $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(shareText());$("#cpm").textContent="Copied. Paste it in your group chat."}catch(e){$("#cpm").textContent="Copying is blocked here. Select the text above and copy it."}};
+  const cd=()=>{const n=new Date(),mid=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((mid-n)/1000));const el=$("#cd");if(!el){clearInterval(ci);return}
+    el.textContent="Next game in "+Math.floor(s/3600)+"h "+String(Math.floor(s%3600/60)).padStart(2,"0")+"m";if(s===0)location.reload()};const ci=setInterval(cd,30000);cd()}
+function review(){reveal();const b=$("#nx");b.textContent=S.i===N()-1?"Back to score":"Next answer";b.onclick=()=>{if(S.i===N()-1)done();else{S.i++;review()}}}
+function fresh(mode){const d=dayNo();return mode==="all"?{mode:"all",day:d,ids:Q.map((_,i)=>i),i:0,guesses:[],phase:"intro"}:{day:d,ids:todays(d),i:0,guesses:[],phase:"intro"}}
+function start(data){stopTimer();const d=dayNo(),mode=location.hash==="#all"?"all":"day";
+  let saved=data&&data.S&&data.S.day===d&&(data.S.mode==="all")===(mode==="all")?data.S:store.get(mode==="all"?"gu-all":"gu-day-"+d);
+  if(mode==="all"&&saved&&saved.ids&&saved.ids.length!==Q.length)saved=null;
+  S=saved&&saved.ids?saved:fresh(mode);header();
+  if(S.phase==="done")done();else if(S.phase==="reveal")reveal();else if(S.phase==="q")ask();else intro()}
+addEventListener("hashchange",()=>start({}));
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
